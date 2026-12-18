@@ -45,9 +45,9 @@ The hard part of human oversight isn't adding a human. It's knowing whether the 
 More decoy rules (for example a changed bank detail), Jira Service Management approvals, and a catch-rate trend per team.
 
 ## Bonus: Marketplace
-TODO: listing link or review ticket link.
+Submitted for Marketplace review on 18 December 2026 as "Wide Awake: Decoy Checks for Jira Approvals" (free). Review ticket: https://ecosystem.atlassian.net/browse/ECOHELP-199742
 
 ## Links
 - Install link: TODO
-- Repository: TODO
+- Repository: https://github.com/saanvikrishna/wide-awake
 - Video (under 5 minutes): TODO
