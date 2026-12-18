@@ -68,6 +68,9 @@ async function toJiraError(res: ApiResponseLike): Promise<JiraApiError> {
   return new JiraApiError(res.status, messages, errors, body);
 }
 
+/** Marks a call that should act as the signed-in user (screens only). */
+const CURRENT_USER = '__current_user__';
+
 async function jiraFetch(
   method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: Route,
@@ -80,7 +83,13 @@ async function jiraFetch(
     headers['Content-Type'] = 'application/json';
     init.body = JSON.stringify(body);
   }
-  const requester = asUserAccountId ? api.asUser(asUserAccountId).requestJira : api.asApp().requestJira;
+  // In screens (resolvers) Forge acts as the signed-in user with api.asUser(). Passing an account ID
+  // (impersonation) is only allowed in background modules marked for it, so it is used only there.
+  const requester = asUserAccountId
+    ? asUserAccountId === CURRENT_USER
+      ? api.asUser().requestJira
+      : api.asUser(asUserAccountId).requestJira
+    : api.asApp().requestJira;
   const res = (await requester(path, init)) as unknown as ApiResponseLike;
   if (!res.ok) throw await toJiraError(res);
   let text = '';
@@ -145,6 +154,19 @@ function projectKeyFromFields(fields: Record<string, unknown>): string | null {
 }
 
 export class ForgeJiraGateway implements JiraGateway {
+  /** Pass `{ userContext: true }` when serving screens, so user calls act as the signed-in user. */
+  private readonly userContext: boolean;
+
+  constructor(options: { userContext?: boolean } = {}) {
+    this.userContext = options.userContext === true;
+  }
+
+  /** The identity for a call made on behalf of `accountId`. */
+  private who(accountId: string | undefined): string | undefined {
+    if (!accountId) return undefined;
+    return this.userContext ? CURRENT_USER : accountId;
+  }
+
   async getIssue(key: string): Promise<JiraIssue | null> {
     try {
       const raw = await jiraFetch('GET', route`/rest/api/3/issue/${normalizeIssueKey(key)}?fields=*all`);
@@ -319,7 +341,7 @@ export class ForgeJiraGateway implements JiraGateway {
       'POST',
       route`/rest/api/3/issue/${normalizeIssueKey(key)}/transitions`,
       { transition: { id: String(transitionId) } },
-      options?.actorAccountId,
+      this.who(options?.actorAccountId),
     );
   }
 
@@ -366,7 +388,7 @@ export class ForgeJiraGateway implements JiraGateway {
         type: input.type,
         searcherKey: input.searcherKey,
       },
-      options?.actorAccountId,
+      this.who(options?.actorAccountId),
     );
     const field = normalizeField(data);
     if (!field.id) throw new JiraApiError(502, [`Jira did not return an ID for the "${input.name}" field.`]);
@@ -379,7 +401,7 @@ export class ForgeJiraGateway implements JiraGateway {
     options?: { actorAccountId?: string },
   ): Promise<FieldAttachResult[]> {
     if (fieldIds.length === 0) return [];
-    const actor = options?.actorAccountId;
+    const actor = this.who(options?.actorAccountId);
     const failures = new Map<string, string>();
     const updated = new Map<string, string[]>();
     const failAll = (detail: string): FieldAttachResult[] =>
@@ -546,7 +568,7 @@ export class ForgeJiraGateway implements JiraGateway {
       'GET',
       route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS,ADMINISTER`,
       undefined,
-      accountId,
+      this.who(accountId),
     );
     // Project admins, and Jira admins (who can configure every project even without the project role).
     return (

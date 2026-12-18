@@ -190,7 +190,8 @@ export class WideAwakeService {
     if (!account || account === 'unknown') return false;
     try {
       return await this.jira.isProjectAdmin(normalizeProjectKey(projectKey), account);
-    } catch {
+    } catch (error) {
+      this.deps.logger?.warn('Admin check failed; treating the user as not an admin.', { error: errorMessage(error) });
       return false;
     }
   }

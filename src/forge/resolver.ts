@@ -32,7 +32,7 @@ const random: Random = { next: () => Math.random() };
 
 const service = new WideAwakeService({
   store: new ForgeKvStore(),
-  jira: new ForgeJiraGateway(),
+  jira: new ForgeJiraGateway({ userContext: true }),
   clock: systemClock,
   ids,
   random,
