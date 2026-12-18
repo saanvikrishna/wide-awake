@@ -129,6 +129,6 @@ forge register && forge deploy -e production && forge install -e production
 
 Requires Node 22 or later.
 
-Privacy and data handling: [PRIVACY.md](PRIVACY.md).
+Privacy and data handling: [PRIVACY.md](PRIVACY.md). Terms: [TERMS.md](TERMS.md).
 
 Wide Awake is an independent project, not endorsed by Atlassian.
