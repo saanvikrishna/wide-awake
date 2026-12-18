@@ -244,21 +244,24 @@ export interface FieldSuggestions {
 
 /** Suggests custom fields by name, so the setup form can preselect fields created earlier. */
 export function suggestFields(fields: JiraField[]): FieldSuggestions {
-  const find = (...patterns: RegExp[]): string => {
+  // Prefer fields of exactly the right name and type (Wide Awake's own fields once created).
+  const exact = mapFieldNamesToIds(fields.filter((field) => field.schema?.custom !== undefined));
+  const isNumber = (field: JiraField): boolean => field.schema === undefined || field.schema.type === 'number';
+  const find = (kind: 'amount' | 'other', ...patterns: RegExp[]): string => {
     for (const pattern of patterns) {
       const match = fields
-        .filter((field) => field.custom && FIELD_ID_RE.test(field.id))
+        .filter((field) => field.custom && FIELD_ID_RE.test(field.id) && (kind === 'other' || isNumber(field)))
         .sort((a, b) => a.name.localeCompare(b.name))
         .find((field) => pattern.test(field.name.trim()));
       if (match) return match.id;
     }
     return '';
   };
-  const amount = find(/^amount$/i, /^amount\b/i);
-  const supplier = find(/^supplier$/i, /^supplier\b/i, /vendor/i);
-  const invoice = find(/^invoice(?:\s*(?:number|no\.?|#))?$/i, /\binvoice\b/i);
-  const startDate = find(/^start date$/i, /^start\b/i, /\bstart date\b/i);
-  const endDate = find(/^end date$/i, /^end\b/i, /\bend date\b/i);
+  const amount = exact.amount ?? find('amount', /^amount$/i, /^amount\b/i);
+  const supplier = exact.supplier ?? find('other', /^supplier$/i, /^supplier\b/i, /vendor/i);
+  const invoice = exact.invoice ?? find('other', /^invoice(?:\s*(?:number|no\.?|#))?$/i, /\binvoice\b/i);
+  const startDate = exact.startDate ?? find('other', /^start date$/i, /^start\b/i, /\bstart date\b/i);
+  const endDate = exact.endDate ?? find('other', /^end date$/i, /^end\b/i, /\bend date\b/i);
   return {
     amountFieldId: amount,
     supplierFieldId: supplier && supplier !== amount ? supplier : '',

@@ -126,7 +126,8 @@ function normalizeField(raw: any): JiraField {
   return {
     id: String(raw?.id ?? ''),
     name: String(raw?.name ?? ''),
-    custom: raw?.custom === true,
+    // /field/search does not return `custom`; custom field IDs always start with customfield_.
+    custom: raw?.custom === true || /^customfield_\d+$/.test(String(raw?.id ?? '')),
     ...(raw?.key ? { key: String(raw.key) } : {}),
     ...(raw?.orderable !== undefined ? { orderable: Boolean(raw.orderable) } : {}),
     ...(raw?.navigable !== undefined ? { navigable: Boolean(raw.navigable) } : {}),
@@ -374,8 +375,25 @@ export class ForgeJiraGateway implements JiraGateway {
   }
 
   async listFields(): Promise<JiraField[]> {
-    const data = await jiraFetch('GET', route`/rest/api/3/field`);
-    return (Array.isArray(data) ? data : []).map(normalizeField).filter((field) => field.id && field.name);
+    // GET /field can leave out recently created custom fields, which made setup create them twice.
+    // The paginated search lists every custom field; system fields come from GET /field.
+    const byId = new Map<string, JiraField>();
+    const system = await jiraFetch('GET', route`/rest/api/3/field`);
+    for (const raw of Array.isArray(system) ? system : []) {
+      const field = normalizeField(raw);
+      if (field.id && field.name) byId.set(field.id, field);
+    }
+    for (let startAt = 0; startAt < 5000; ) {
+      const page = await jiraFetch('GET', route`/rest/api/3/field/search?type=custom&startAt=${startAt}&maxResults=100`);
+      const values: any[] = Array.isArray(page?.values) ? page.values : [];
+      for (const raw of values) {
+        const field = normalizeField(raw);
+        if (field.id && field.name) byId.set(field.id, field);
+      }
+      if (values.length === 0 || page?.isLast === true) break;
+      startAt += values.length;
+    }
+    return [...byId.values()];
   }
 
   async createField(input: CreateFieldInput, options?: { actorAccountId?: string }): Promise<JiraField> {
