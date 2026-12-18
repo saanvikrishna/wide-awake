@@ -139,7 +139,7 @@ export function App() {
   }, [loadAdmin]);
 
   async function handleActorChange(accountId: string): Promise<void> {
-    if (!mockInfo || accountId === mockInfo.actor || actorBusy) return;
+    if (!isMockMode || !mockInfo || accountId === mockInfo.actor || actorBusy) return;
     setActorBusy(true);
     try {
       await invokeBackend('mockSetActor', { accountId });

@@ -1,6 +1,6 @@
 /**
- * Frontend gateway: Forge bridge in Jira, or the in-browser demo backend when `?mock=1`
- * (or when running under `vite dev`).
+ * Frontend gateway: Forge bridge in Jira. The in-browser demo backend is available only under
+ * `vite dev` (local development and screen tests); it is not included in production builds.
  */
 
 /**
@@ -32,6 +32,9 @@ export class BackendError extends Error {
 }
 
 function detectMockMode(): boolean {
+  // Demo mode exists only in the local dev server. Vite replaces import.meta.env.DEV with
+  // `false` in production builds, so this returns false and the demo code is removed.
+  if (!import.meta.env.DEV) return false;
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
   const mock = params.get('mock');
@@ -40,12 +43,16 @@ function detectMockMode(): boolean {
   return Boolean(import.meta.env.DEV);
 }
 
-export const isMockMode = detectMockMode();
+// `import.meta.env.DEV &&` lets the production build fold this to `false` and drop every demo branch.
+export const isMockMode: boolean = import.meta.env.DEV && detectMockMode();
 
 type MockModule = typeof import('./mock/mockBackend');
 let mockPromise: Promise<MockModule> | null = null;
 
 function loadMock(): Promise<MockModule> {
+  if (!import.meta.env.DEV) {
+    return Promise.reject(new BackendError('MOCK_DISABLED', 'Demo mode is not available in this build.'));
+  }
   if (!mockPromise) mockPromise = import('./mock/mockBackend');
   return mockPromise;
 }
