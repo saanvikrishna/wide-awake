@@ -268,19 +268,27 @@ export function suggestFields(fields: JiraField[]): FieldSuggestions {
   };
 }
 
-/** Plans which of Wide Awake's five custom fields still need to be created. */
-export function planMissingFields(existing: JiraField[]): Array<CreateFieldInput & { key: keyof typeof FIELD_NAMES }> {
-  const existingNames = new Set(existing.map((field) => field.name.trim().toLowerCase()));
-  return FIELD_DEFINITIONS.filter((definition) => !existingNames.has(definition.name.toLowerCase()));
+/**
+ * A field can be reused only if it has the same name and the same field type. Many sites already
+ * have a text field called "Amount"; reusing it would break the amount rule, so it is not reused.
+ */
+function isCompatibleField(field: JiraField, definition: CreateFieldInput): boolean {
+  if (!field.custom || field.name.trim().toLowerCase() !== definition.name.toLowerCase()) return false;
+  const customType = field.schema?.custom;
+  // Without schema details (older data), fall back to the name match.
+  return customType === undefined || customType === definition.type;
 }
 
-/** Maps created/existing field names back to IDs. */
+/** Plans which of Wide Awake's five custom fields still need to be created. */
+export function planMissingFields(existing: JiraField[]): Array<CreateFieldInput & { key: keyof typeof FIELD_NAMES }> {
+  return FIELD_DEFINITIONS.filter((definition) => !existing.some((field) => isCompatibleField(field, definition)));
+}
+
+/** Maps created/existing field names back to IDs, choosing a field of the right type. */
 export function mapFieldNamesToIds(fields: JiraField[]): Partial<Record<keyof typeof FIELD_NAMES, string>> {
   const result: Partial<Record<keyof typeof FIELD_NAMES, string>> = {};
   for (const definition of FIELD_DEFINITIONS) {
-    const match = fields.find(
-      (field) => field.custom && field.name.trim().toLowerCase() === definition.name.toLowerCase(),
-    );
+    const match = fields.find((field) => isCompatibleField(field, definition));
     if (match) result[definition.key] = match.id;
   }
   return result;

@@ -456,7 +456,9 @@ export class ForgeJiraGateway implements JiraGateway {
       // 3. Screen scheme -> screens (default/create/edit/view)
       const screenIds = new Set<string>();
       for (const screenSchemeId of screenSchemeIds) {
-        const scheme = await jiraFetch('GET', route`/rest/api/3/screenscheme/${screenSchemeId}`, undefined, actor);
+        // Jira has no single-scheme GET (it returns 405); the list endpoint filtered by id works.
+        const page = await jiraFetch('GET', route`/rest/api/3/screenscheme?id=${screenSchemeId}`, undefined, actor);
+        const scheme = Array.isArray(page?.values) ? page.values[0] : undefined;
         const screens = scheme?.screens && typeof scheme.screens === 'object' ? scheme.screens : {};
         for (const screenId of Object.values(screens)) {
           if (screenId !== undefined && screenId !== null) screenIds.add(String(screenId));

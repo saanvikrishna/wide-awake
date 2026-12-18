@@ -512,3 +512,22 @@ describe('workflow helpers', () => {
     expect(isWiringCurrent(failed)).toBe(false);
   });
 });
+
+describe('field reuse checks the field type', () => {
+  it('does not reuse a text field called Amount; plans a number field instead', async () => {
+    const { planMissingFields, mapFieldNamesToIds } = await import('@core/setup');
+    const existing = [
+      { id: 'customfield_1', name: 'Amount', custom: true, schema: { type: 'string', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:textfield' } },
+      { id: 'customfield_2', name: 'Start date', custom: true, schema: { type: 'date', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:datepicker' } },
+    ];
+    const missing = planMissingFields(existing).map((field) => field.name);
+    expect(missing).toContain('Amount');
+    expect(missing).not.toContain('Start date');
+    const ids = mapFieldNamesToIds([
+      ...existing,
+      { id: 'customfield_9', name: 'Amount', custom: true, schema: { type: 'number', custom: 'com.atlassian.jira.plugin.system.customfieldtypes:float' } },
+    ]);
+    expect(ids.amount).toBe('customfield_9');
+    expect(ids.startDate).toBe('customfield_2');
+  });
+});
