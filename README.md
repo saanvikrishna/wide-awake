@@ -77,7 +77,8 @@ You need to be an admin of a Jira Cloud site with a **company-managed** project.
 | **Stress simulation:** 5 simulated teams, 40 days each, with lost Jira events and storage failures injected | A decoy never reached Approved; no real request was ever blocked; every decided decoy was counted exactly once, correctly |
 | **8 workers running at the same moment** | Never planted more decoys than the target |
 | **Screen tests:** approving everything, and rejecting everything | Decoy refused and recorded as missed; decoy counted as a good catch |
-| **Live on Jira Cloud** | _Added after the real-site test_ |
+| **Live on Jira Cloud (18 Dec 2026)** | Block test passed in a real company-managed project. Clicking **Approve** on a decoy in Jira's own issue screen showed *"Transition failed. Stopped. This was a decoy. The text says £315 but the amount says £3,150. Nothing was approved or paid."* The request stayed unapproved, was recorded as **missed** in My results, then closed as Rejected with the `decoy` label and an explanation comment |
+| **Bugs found only on real Jira, then fixed** | Jira admins without the project-admin role couldn't open Setup; the app reused a site's text "Amount" field; it couldn't see fields it had just created; a screen-scheme request returned 405 |
 
 Reproduce it: `npm ci && npm run verify && npx playwright test`
 
@@ -115,6 +116,7 @@ flowchart LR
 - The validator must be added to each **Approve** step by an admin. Jira doesn't let apps attach it automatically. The block check tells you if it's missing.
 - Decoys are only as varied as the three rules. They measure whether people read the details those rules cover. They don't prove that every real error would be caught.
 - People who know they're being tested may pay more attention. That's part of the point: staying alert is the goal.
+- **A decoy can be spotted by someone who opens its history.** Jira records "Wide Awake" as the creator of requests the app makes. Forge doesn't yet let an app create requests as another user in the background (its manifest schema lists this as "not yet supported"). In normal approving, people look at the request itself, not its history. Setting an intake account as reporter keeps the visible Reporter field the same as other requests.
 
 ## Run it yourself
 
@@ -126,5 +128,7 @@ forge register && forge deploy -e production && forge install -e production
 ```
 
 Requires Node 22 or later.
+
+Privacy and data handling: [PRIVACY.md](PRIVACY.md).
 
 Wide Awake is an independent project, not endorsed by Atlassian.
