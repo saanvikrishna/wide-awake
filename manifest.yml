@@ -15,6 +15,9 @@ modules:
     - key: wide-awake-worker
       function: worker
       interval: fiveMinute
+    - key: wide-awake-privacy-report
+      function: privacyReport
+      interval: week
   jira:projectPage:
     - key: wide-awake-project-page
       title: Wide Awake
@@ -37,6 +40,9 @@ modules:
       timeoutSeconds: 120
     - key: resolver
       handler: index.resolver
+    - key: privacyReport
+      handler: index.privacyReport
+      timeoutSeconds: 120
 resources:
   - key: main
     path: dist/frontend
@@ -47,6 +53,7 @@ permissions:
     - manage:jira-configuration
     - manage:jira-project
     - storage:app
+    - report:personal-data
 app:
   runtime:
     name: nodejs22.x

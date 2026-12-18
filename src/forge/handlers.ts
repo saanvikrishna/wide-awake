@@ -5,6 +5,8 @@ import type { IdGenerator, Logger, Random } from '../core/store';
 import { systemClock } from '../core/store';
 import { handleValidator, type ValidatorResult } from '../core/validator';
 import { runWorker as runWorkerCore } from '../core/worker';
+import { runPersonalDataReport } from '../core/privacy';
+import { privacy } from '@forge/api';
 import { ForgeJiraGateway } from './jira';
 import { ForgeKvStore } from './kv';
 
@@ -77,6 +79,23 @@ export async function workerHandler(): Promise<void> {
     });
   } catch (error) {
     runtimeLogger.error('Worker run failed', { error: String(error) });
+  }
+}
+
+/**
+ * Weekly personal data report. Atlassian requires apps that store account IDs to report them
+ * and to erase the data of closed accounts.
+ */
+export async function privacyReportHandler(): Promise<void> {
+  try {
+    await runPersonalDataReport({
+      store: new ForgeKvStore(),
+      clock: systemClock,
+      report: (accounts) => privacy.reportPersonalData(accounts),
+      logger: runtimeLogger,
+    });
+  } catch (error) {
+    runtimeLogger.error('Personal data report failed', { error: String(error) });
   }
 }
 
