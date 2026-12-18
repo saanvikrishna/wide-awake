@@ -145,6 +145,8 @@ export interface DecoyRecord {
   createdBy: ActorKind;
   isProbe?: boolean;
   practice?: boolean;
+  /** For practice decoys: the person whose private practice queue this is. */
+  practiceOwner?: string;
   rule: DecoyRule;
   sourceIssueKey?: string;
   duplicateOfKey?: string;
@@ -279,4 +281,13 @@ export function ruleFieldsFromSetup(setup: RuleFieldIds): RuleFieldIds {
     ...(setup.startDateFieldId ? { startDateFieldId: setup.startDateFieldId } : {}),
     ...(setup.endDateFieldId ? { endDateFieldId: setup.endDateFieldId } : {}),
   };
+}
+
+/** One person's private practice queue. */
+export interface PracticeBatch {
+  version: 1;
+  projectKey: string;
+  owner: string;
+  issueKeys: string[];
+  createdAt: string;
 }

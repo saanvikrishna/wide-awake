@@ -43,6 +43,7 @@ import {
   type SetupDraft,
   type WiringResult,
   type WorkerStatus,
+  type PracticeBatch,
 } from './types';
 import { configHash, isSetupReady, isWiringCurrent } from './workflow';
 import { performWiringCheck, type WiringOutcome } from './wiring';
@@ -300,12 +301,17 @@ export class WideAwakeService {
         rejectStatusName = latestWorkflow.rejectStatusName;
       }
       try {
-        const practiceIssues = await this.jira.searchIssues({
+        // Each person sees only their own practice queue.
+        const batch = await this.store
+          .get<PracticeBatch>(KEY.practiceBatch(projectKey, ctx.accountId))
+          .catch(() => undefined);
+        const mine = new Set((batch?.issueKeys ?? []).map((key) => key.toUpperCase()));
+        const practiceIssues = (await this.jira.searchIssues({
           projectKey,
           label: PRACTICE_LABEL,
           orderBy: 'created_asc',
-          maxResults: 50,
-        });
+          maxResults: 200,
+        })).filter((issue) => mine.has(String(issue.key).toUpperCase()));
         const ruleFields = ruleFieldsFromSetup(configuredSetup);
         practice = practiceIssues.map((issue) => {
           const details = extractRequestDetails(issue, ruleFields);
@@ -585,7 +591,11 @@ export class WideAwakeService {
   }
 
   async createPracticeQueue(ctx: ServiceContext): Promise<PracticeQueueResponse> {
-    const projectKey = await this.assertAdmin(ctx);
+    // Anyone who can open the project page can practise on their own private queue.
+    const projectKey = normalizeProjectKey(ctx.projectKey);
+    if (!ctx.accountId || ctx.accountId === 'unknown') {
+      throw new WideAwakeError('NO_USER_CONTEXT', 'Wide Awake could not identify the signed-in user.', 401);
+    }
     const setup = await this.store.get<SetupConfig>(KEY.setup(projectKey));
     if (!setup) throw new WideAwakeError('NOT_CONFIGURED', 'Finish setup before creating a practice queue.');
     if (!isSetupReady(setup)) {

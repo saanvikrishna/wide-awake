@@ -20,6 +20,7 @@ import {
   FICTIONAL_LABEL,
   PRACTICE_LABEL,
   type DecoyRecord,
+  type PracticeBatch,
   type PracticeItemData,
   type SetupConfig,
   type WorkflowSnapshot,
@@ -93,9 +94,14 @@ interface PracticeLock {
 
 const PRACTICE_LOCK_MS = 120_000;
 
-async function acquirePracticeLock(store: KvStore, projectKey: string, nowMs: number): Promise<{ acquired: boolean; owner: string }> {
+async function acquirePracticeLock(
+  store: KvStore,
+  projectKey: string,
+  accountId: string,
+  nowMs: number,
+): Promise<{ acquired: boolean; owner: string }> {
   const owner = `practice-${nowMs}-${Math.floor(Math.random() * 1_000_000_000)}`;
-  const key = KEY.practiceLock(projectKey);
+  const key = KEY.practiceLock(projectKey, accountId);
   const value: PracticeLock = { owner, expiresAt: nowMs + PRACTICE_LOCK_MS };
   const options = { ttlSeconds: Math.ceil(PRACTICE_LOCK_MS / 1000) + 30 };
   if (await store.setIfAbsent(key, value, options)) return { acquired: true, owner };
@@ -110,8 +116,8 @@ async function acquirePracticeLock(store: KvStore, projectKey: string, nowMs: nu
   return { acquired: await store.setIfAbsent(key, value, options), owner };
 }
 
-async function releasePracticeLock(store: KvStore, projectKey: string, owner: string): Promise<void> {
-  const key = KEY.practiceLock(projectKey);
+async function releasePracticeLock(store: KvStore, projectKey: string, accountId: string, owner: string): Promise<void> {
+  const key = KEY.practiceLock(projectKey, accountId);
   try {
     const current = await store.get<PracticeLock>(key);
     if (current?.owner === owner) await store.delete(key);
@@ -130,7 +136,7 @@ export async function createPracticeQueue(
   const projectKey = setup.projectKey;
   const workflow = workflowSnapshotFromSetup(setup);
 
-  const lock = await acquirePracticeLock(store, projectKey, clock.now());
+  const lock = await acquirePracticeLock(store, projectKey, actorAccountId, clock.now());
   if (!lock.acquired) {
     throw new WideAwakeError(
       'PRACTICE_IN_PROGRESS',
@@ -139,14 +145,15 @@ export async function createPracticeQueue(
   }
 
   try {
-    // One active practice queue at a time: an unrevealed practice decoy means a queue is in progress.
+    // One active practice queue per person: their own unrevealed practice decoy means a queue is in progress.
     const existing = await store.list<DecoyRecord>(KEY.decoyPrefix(projectKey));
     const activePracticeDecoy = existing.some(
       (entry) =>
         entry.value &&
         entry.value.practice === true &&
         entry.value.isProbe !== true &&
-        entry.value.status === 'pending',
+        entry.value.status === 'pending' &&
+        entry.value.practiceOwner === actorAccountId,
     );
     if (activePracticeDecoy) {
       throw new WideAwakeError(
@@ -205,6 +212,7 @@ export async function createPracticeQueue(
             createdAt: isoNow(clock),
             createdBy: 'practice',
             practice: true,
+            practiceOwner: actorAccountId,
             rule: 'amount_mismatch',
             explanation,
             blockMessage: buildBlockMessage(explanation),
@@ -222,6 +230,21 @@ export async function createPracticeQueue(
             );
           }
         }
+      }
+      const batch: PracticeBatch = {
+        version: 1,
+        projectKey,
+        owner: actorAccountId,
+        issueKeys: created,
+        createdAt: isoNow(clock),
+      };
+      try {
+        await store.set(KEY.practiceBatch(projectKey, actorAccountId), batch);
+      } catch (error) {
+        throw new WideAwakeError(
+          'PRACTICE_STORE_FAILED',
+          `The practice queue could not be saved for you, so it was rolled back: ${errorMessage(error)}`,
+        );
       }
       return {
         createdCount: created.length,
@@ -251,6 +274,6 @@ export async function createPracticeQueue(
       throw new WideAwakeError('PRACTICE_CREATE_FAILED', `Could not create the practice queue: ${errorMessage(error)}`);
     }
   } finally {
-    await releasePracticeLock(store, projectKey, lock.owner);
+    await releasePracticeLock(store, projectKey, actorAccountId, lock.owner);
   }
 }

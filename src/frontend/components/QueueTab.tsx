@@ -396,22 +396,19 @@ export function QueueTab({ page, isMock, onChanged, onOpenSetup, onOpenMyResults
             <li>Approving the decoy is refused; rejecting it is recorded as a catch</li>
             <li>Results stay private; team totals unlock at 5 approvers and 20 decoys</li>
           </ul>
-          {page.isAdmin ? (
-            <div className="panel-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                data-testid="create-practice-queue"
-                onClick={createQueue}
-                disabled={queueBusy}
-              >
-                {queueBusy ? 'Creating queue…' : 'Create practice queue'}
-                {!queueBusy && <ArrowRightIcon size={14} />}
-              </button>
-            </div>
-          ) : (
-            <p className="panel-foot hint">Ask a project admin to create a practice queue.</p>
-          )}
+          <div className="panel-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="create-practice-queue"
+              onClick={createQueue}
+              disabled={queueBusy}
+            >
+              {queueBusy ? 'Creating queue…' : 'Create my practice queue'}
+              {!queueBusy && <ArrowRightIcon size={14} />}
+            </button>
+          </div>
+          <p className="panel-foot hint">Your queue is yours alone. Other people get their own.</p>
         </section>
       )}
 
@@ -453,20 +450,16 @@ export function QueueTab({ page, isMock, onChanged, onOpenSetup, onOpenMyResults
             <button type="button" className="btn btn-secondary" data-testid="view-my-results" onClick={onOpenMyResults}>
               View my results
             </button>
-            {page.isAdmin ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                data-testid="create-queue-again"
-                onClick={createQueue}
-                disabled={queueBusy}
-              >
-                <RefreshIcon size={14} />
-                {queueBusy ? 'Creating…' : 'New practice queue'}
-              </button>
-            ) : (
-              <span className="hint">Ask a project admin for another queue.</span>
-            )}
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="create-queue-again"
+              onClick={createQueue}
+              disabled={queueBusy}
+            >
+              <RefreshIcon size={14} />
+              {queueBusy ? 'Creating…' : 'New practice queue'}
+            </button>
           </div>
         </section>
       )}

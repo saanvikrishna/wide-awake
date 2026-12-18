@@ -117,7 +117,8 @@ describe('account key encoding', () => {
     expect(KEY.revealLock('wa', 'wa-5')).toBe('v1:lock:WA:WA-5');
     expect(KEY.setup('wa')).toBe('v1:setup:WA');
     expect(KEY.lease('wa')).toBe('v1:lease:WA');
-    expect(KEY.practiceLock('wa')).toBe('v1:practice-lock:WA');
+    expect(KEY.practiceLock('wa', 'a')).toBe('v1:practice-lock:WA:61');
+    expect(KEY.practiceBatch('wa', 'a')).toBe('v1:practice-batch:WA:61');
     expect(KEY.workerStatus('wa')).toBe('v1:worker:WA');
   });
 
@@ -130,7 +131,8 @@ describe('account key encoding', () => {
       KEY.myEvent('WA', 'approver-marcus', 'WA-1'),
       KEY.alert('WA', 'escape-WA-1'),
       KEY.lease('WA'),
-      KEY.practiceLock('WA'),
+      KEY.practiceLock('WA', 'approver-marcus'),
+      KEY.practiceBatch('WA', 'approver-marcus'),
       KEY.revealLock('WA', 'WA-1'),
       KEY.workerStatus('WA'),
     ];

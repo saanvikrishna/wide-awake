@@ -58,7 +58,12 @@ export const KEY = {
   alert: (projectKey: string, dedupeKey: string): string =>
     `v1:alert:${normalizeProjectKey(projectKey)}:${dedupeKey}`,
   lease: (projectKey: string): string => `v1:lease:${normalizeProjectKey(projectKey)}`,
-  practiceLock: (projectKey: string): string => `v1:practice-lock:${normalizeProjectKey(projectKey)}`,
+  practiceLock: (projectKey: string, accountId: string): string =>
+    `v1:practice-lock:${normalizeProjectKey(projectKey)}:${encodeKeyPart(accountId)}`,
+  /** Each person's own practice queue: which practice requests belong to them. */
+  practiceBatch: (projectKey: string, accountId: string): string =>
+    `v1:practice-batch:${normalizeProjectKey(projectKey)}:${encodeKeyPart(accountId)}`,
+  practiceBatchPrefix: (projectKey: string): string => `v1:practice-batch:${normalizeProjectKey(projectKey)}:`,
   revealLock: (projectKey: string, issueKey: string): string =>
     `v1:lock:${normalizeProjectKey(projectKey)}:${normalizeIssueKey(issueKey)}`,
   workerStatus: (projectKey: string): string => `v1:worker:${normalizeProjectKey(projectKey)}`,
