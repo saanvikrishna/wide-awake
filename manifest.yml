@@ -2,7 +2,8 @@ modules:
   jira:workflowValidator:
     - key: wide-awake-decoy-check
       name: Wide Awake decoy check
-      description: Refuses to approve a Wide Awake decoy and records the miss. Lets real requests through.
+      description: Refuses to approve a Wide Awake decoy and records the miss. Lets
+        real requests through.
       function: validator
   trigger:
     - key: wide-awake-issue-updated
@@ -59,6 +60,4 @@ app:
     name: nodejs22.x
     memoryMB: 256
     architecture: arm64
-  # Placeholder UUID (valid v4 format) so `forge lint` works before registration.
-  # `forge register` / `forge create --template` replaces this with your app ID.
-  id: A1B2C3D4-E5F6-4A7B-8C9D-0E1F2A3B4C5D
+  id: ari:cloud:ecosystem::app/1b13fd59-b2bf-4099-9869-dd81d03c9377

@@ -544,11 +544,15 @@ export class ForgeJiraGateway implements JiraGateway {
     if (!accountId) return false;
     const data = await jiraFetch(
       'GET',
-      route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS`,
+      route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=ADMINISTER_PROJECTS,ADMINISTER`,
       undefined,
       accountId,
     );
-    return data?.permissions?.ADMINISTER_PROJECTS?.havePermission === true;
+    // Project admins, and Jira admins (who can configure every project even without the project role).
+    return (
+      data?.permissions?.ADMINISTER_PROJECTS?.havePermission === true ||
+      data?.permissions?.ADMINISTER?.havePermission === true
+    );
   }
 }
 
