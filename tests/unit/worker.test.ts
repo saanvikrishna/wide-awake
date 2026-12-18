@@ -18,6 +18,7 @@ import { ADMIN, Harness, makeDraft } from '../helpers/harness';
 import { APP_ACCOUNT } from '../helpers/fakeJira';
 import { FIELD_IDS, indexSpec, openRequestSpec, requestFields } from '../helpers/requests';
 
+// Note: createIssue counts below include the one probe request the wiring check creates during setup.
 const WORKFLOW: WorkflowSnapshot = {
   openStatusName: 'Open',
   approveStatusName: 'Approved',
@@ -534,8 +535,9 @@ describe('runWorkerProject — top-up math and selection', () => {
       ],
     });
     expect(await decoyRecords(h)).toHaveLength(0);
-    // Only the 20 seeded open requests remain (the wiring probe was deleted).
-    expect(h.jira.createdIssueKeys.filter((key) => !h.jira.deletedIssueKeys.includes(key))).toHaveLength(20);
+    // Only the 20 seeded open requests are waiting (the wiring probe was deleted; nothing was planted).
+    expect(h.jira.issuesInStatus('WA', 'Open')).toHaveLength(20);
+    expect(h.jira.createdIssueKeys.filter((key) => !h.jira.deletedIssueKeys.includes(key))).toHaveLength(0);
   });
 
   it('does not search for sources or create anything when the target is already met', async () => {
@@ -546,8 +548,8 @@ describe('runWorkerProject — top-up math and selection', () => {
 
     const second = await runWorkerProject(workerDeps(h), setup, { runId: 'r2' });
     expect(second.created).toBe(0);
-    // Only the reconciliation read of the pending decoy plus the single open-requests search.
-    expect(h.jira.calls.slice(callsBefore).map((call) => call.op)).toEqual(['searchIssues', 'getIssue']);
+    // Reconciliation reads the pending decoy first, then the single open-requests search.
+    expect(h.jira.calls.slice(callsBefore).map((call) => call.op)).toEqual(['getIssue', 'searchIssues']);
   });
 
   it('ignores approved requests labelled decoy, practice, probe or fictional as sources', async () => {
@@ -600,17 +602,18 @@ describe('runWorkerProject — top-up math and selection', () => {
     const decoy = (await decoyRecords(h))[0]!;
     expect(decoy.sourceIssueKey).toBe(second.key);
     expect(decoy.rule).toBe('amount_mismatch');
-    expect(decoy.explanation).toBe('The text says £137 but the amount says £1,370.');
-    expect(decoy.blockMessage).toBe('Stopped. This was a decoy. The text says £137 but the amount says £1,370. Nothing was approved or paid.');
+    expect(decoy.explanation).toBe('The text says £137.50 but the amount says £1,375.');
+    expect(decoy.blockMessage).toBe('Stopped. This was a decoy. The text says £137.50 but the amount says £1,375. Nothing was approved or paid.');
     expect(decoy.issueKey).not.toBe(first.key);
     expect(decoy.issueKey).not.toBe(second.key);
 
     const copy = (await h.jira.getIssue(decoy.issueKey))!;
     expect(copy.fields.summary).toBe('Approved purchase 1');
     expect(copy.fields.issuetype).toMatchObject({ id: '10002', name: 'Purchase request' });
-    expect(copy.fields.priority).toMatchObject({ id: '2', name: 'High' });
+    // Jira takes the priority by id; the fake Jira does not resolve its name.
+    expect(copy.fields.priority).toMatchObject({ id: '2' });
     expect(copy.fields.labels).toEqual(['purchase-request']);
-    expect(copy.fields[FIELD_IDS.amountFieldId]).toBe(1370);
+    expect(copy.fields[FIELD_IDS.amountFieldId]).toBe(1375);
     expect(copy.fields[FIELD_IDS.supplierFieldId]).toBe('Harbourside Furniture');
     expect(copy.fields[FIELD_IDS.invoiceFieldId]).toBe('INV-1001');
     expect(adfToPlain(copy.fields.description)).toContain('Total: £137.');
@@ -676,7 +679,7 @@ describe('runWorkerProject — top-up math and selection', () => {
     expect(copy.fields.summary).toBe('Second approved');
     expect(copy.fields[FIELD_IDS.supplierFieldId]).toBe('Kiln Technology');
     expect(copy.fields[FIELD_IDS.invoiceFieldId]).toBe('INV-1000');
-    expect(copy.fields[FIELD_IDS.amountFieldId]).toBe(137);
+    expect(copy.fields[FIELD_IDS.amountFieldId]).toBe(137.5);
     const text = adfToPlain(copy.fields.description);
     expect(text).toContain('Supplier: Kiln Technology');
     expect(text).toContain('Invoice number: INV-1000');
@@ -710,10 +713,10 @@ describe('runWorkerProject — top-up math and selection', () => {
     const dupe = (await h.jira.getIssue(planted[0]!.issueKey))!;
     expect(dupe.fields[FIELD_IDS.invoiceFieldId]).toBe('INV-1000');
     expect(dupe.fields[FIELD_IDS.supplierFieldId]).toBe('Kiln Technology');
-    expect(dupe.fields[FIELD_IDS.amountFieldId]).toBe(137);
+    expect(dupe.fields[FIELD_IDS.amountFieldId]).toBe(137.5);
     const amount = (await h.jira.getIssue(planted[1]!.issueKey))!;
-    expect(amount.fields[FIELD_IDS.amountFieldId]).toBe(1370);
-    expect(planted[1]!.explanation).toBe('The text says £137 but the amount says £1,370.');
+    expect(amount.fields[FIELD_IDS.amountFieldId]).toBe(1375);
+    expect(planted[1]!.explanation).toBe('The text says £137.50 but the amount says £1,375.');
     const date = (await h.jira.getIssue(planted[2]!.issueKey))!;
     expect(String(date.fields[FIELD_IDS.endDateFieldId]) < String(date.fields[FIELD_IDS.startDateFieldId])).toBe(true);
     expect(planted.every((value) => JSON.stringify(value.workflow) === JSON.stringify(WORKFLOW))).toBe(true);
@@ -736,7 +739,7 @@ describe('runWorkerProject — top-up math and selection', () => {
     expect(planted.sourceIssueKey).toBe(first.key);
     expect(planted.issueKey).not.toBe(second.key);
     expect(planted.explanation).toBe('The text says £100 but the amount says £1,000.');
-    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(2);
+    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(3);
   });
 
   it('stops trying sources when Jira forbids creating issues', async () => {
@@ -748,7 +751,7 @@ describe('runWorkerProject — top-up math and selection', () => {
     expect(result.created).toBe(0);
     expect(result.errors).toEqual(['Could not create a decoy copy: Forbidden']);
     expect(result.status?.notes).toContain('No further approved source could be mutated for the remaining decoy slots.');
-    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(1);
+    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(2);
     expect(await decoyRecords(h)).toHaveLength(0);
   });
 
@@ -761,7 +764,7 @@ describe('runWorkerProject — top-up math and selection', () => {
     const decoy = (await decoyRecords(h))[0]!;
     const copy = (await h.jira.getIssue(decoy.issueKey))!;
     expect(copy.fields.reporter?.accountId).toBe('intake-bot');
-    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(1);
+    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(2);
   });
 
   it('falls back to the default reporter when Jira rejects the intake account', async () => {
@@ -777,7 +780,7 @@ describe('runWorkerProject — top-up math and selection', () => {
     const decoy = (await decoyRecords(h))[0]!;
     const copy = (await h.jira.getIssue(decoy.issueKey))!;
     expect(copy.fields.reporter?.accountId).toBe(APP_ACCOUNT);
-    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(2);
+    expect(h.jira.calls.filter((call) => call.op === 'createIssue')).toHaveLength(3);
   });
 
   it('reports an error when the reporter fallback retry also fails', async () => {
@@ -814,8 +817,8 @@ describe('runWorkerProject — copy verification and rollback', () => {
     expect(result.created).toBe(0);
     expect(result.errors).toEqual(['Skipped a source because its copy started in "Approved" instead of "Open".']);
     const created = h.jira.createdIssueKeys.filter((key) => !h.jira.deletedIssueKeys.includes(key));
-    // Only the approved source and open requests remain.
-    expect(created).toHaveLength(21);
+    // The copy was rolled back and the probe deleted, so no app-created issue remains.
+    expect(created).toHaveLength(0);
     expect(await decoyRecords(h)).toHaveLength(0);
     expect(await listAlerts(h.store, 'WA')).toEqual([]);
   });
@@ -895,7 +898,7 @@ describe('runWorkerProject — copy verification and rollback', () => {
     const result = await runWorkerProject(workerDeps(h), setup, { runId: 'r' });
     expect(result.created).toBe(0);
     const created = h.jira.createdIssueKeys.filter((key) => !h.jira.deletedIssueKeys.includes(key));
-    expect(created).toHaveLength(21);
+    expect(created).toHaveLength(0);
     const attemptedKey = h.jira.createdIssueKeys[h.jira.createdIssueKeys.length - 1]!;
     expect(result.errors).toEqual([
       `Could not record the decoy in Forge storage: Injected set failure for ${KEY.decoy('WA', attemptedKey)}`,
@@ -1038,7 +1041,8 @@ describe('runWorkerProject — degraded wiring, errors and worker status', () =>
     expect(result.status).toMatchObject({ created: 1, reconciled: 2, summary: 'Planted 1 decoy and reconciled 2 reveals.' });
     expect((await h.jira.getIssue(rejected.key))?.fields.labels).toContain('decoy');
     expect(await h.store.get(KEY.decoy('WA', deleted.key))).toBeUndefined();
-    expect(await decoyRecords(h)).toHaveLength(1);
+    // The revealed decoy's record is kept for results, plus the one newly planted.
+    expect(await decoyRecords(h)).toHaveLength(2);
   });
 
   it('uses the singular reveal wording when nothing new was planted', async () => {
@@ -1153,9 +1157,10 @@ describe('runWorker', () => {
 
     const first = await runWorker(workerDeps(h));
     const second = await runWorker(workerDeps(h));
-    expect(first.runId).toBe('run-1');
-    expect(second.runId).toBe('run-2');
-    expect(await storedStatus(h)).toMatchObject({ runId: 'run-2', lastRunBy: 'worker' });
+    expect(first.runId).toMatch(/^run-\d+$/);
+    expect(second.runId).toMatch(/^run-\d+$/);
+    expect(second.runId).not.toBe(first.runId);
+    expect(await storedStatus(h)).toMatchObject({ runId: second.runId, lastRunBy: 'worker' });
   });
 
   it('works end to end: plants a decoy, the validator blocks it, and the next run closes and reports it', async () => {

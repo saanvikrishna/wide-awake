@@ -129,6 +129,15 @@ function buildDecoyFields(
 
   if (source.fields?.priority?.id) fields.priority = { id: source.fields.priority.id };
 
+  // Copy every configured request field, so a decoy carries the same data as the request
+  // it was copied from. Without this the copy looks different (a giveaway) and the
+  // duplicate-invoice rule has nothing to compare. The mutation is applied afterwards.
+  for (const fieldId of Object.values(ruleFieldsFromSetup(setup))) {
+    if (!fieldId) continue;
+    const value = source.fields?.[fieldId];
+    if (value !== undefined && value !== null) fields[fieldId] = value;
+  }
+
   for (const [fieldId, value] of Object.entries(mutation.fieldPatch)) {
     fields[fieldId] = value;
   }
