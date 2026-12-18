@@ -238,6 +238,17 @@ export function QueueTab({ page, isMock, onChanged, onOpenSetup, onOpenMyResults
     }
   }
 
+  // Approvers who are not admins get their practice queue automatically on their first visit, so all
+  // they need to do is approve or reject. Admins keep the button, so their visits create nothing.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || isMock) return;
+    if (!ready || page.isAdmin || page.practice.length > 0 || queueBusy) return;
+    autoStarted.current = true;
+    void createQueue();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, page.isAdmin, page.practice.length, queueBusy, isMock]);
+
   async function runQuickDemoSetup() {
     setQuickBusy(true);
     setFeedback(null);
