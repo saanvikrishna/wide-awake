@@ -52,4 +52,4 @@ Submitted for Marketplace review on 18 December 2026 as "Wide Awake: Decoy Check
 ## Links
 - Install link: (paste from the developer console)
 - Repository: https://github.com/saanvikrishna/wide-awake
-- Video (2:33): (paste the YouTube link)
+- Video (2:06): (paste the YouTube link)
