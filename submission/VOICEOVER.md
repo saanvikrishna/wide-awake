@@ -1,6 +1,6 @@
 # Wide Awake: voiceover
 
-Voice: en-US-AndrewNeural. Every shot is a real screen recording.
+Voice: en-US-AndrewNeural. Real screen recordings; the Team results page is a real screenshot.
 
 **1.** Many teams approve purchases in Jira. Today, tools and AI fill in many of these requests. People click Approve. But do they still read them?
 
@@ -14,10 +14,12 @@ Voice: en-US-AndrewNeural. Every shot is a real screen recording.
 
 **6.** Each person sees only their own results. Saanvi caught one decoy and missed two.
 
-**7.** My own results show the decoys I approved. Only I can see this page. Team totals stay locked until five people have met twenty decoys, so no one can be singled out.
+**7.** My own results show the decoys I approved. Only I can see this page.
 
-**8.** Before decoys start, the admin must confirm that the team was told. Then Wide Awake tests the block on the real workflow. It creates a test request, tries to approve it, and checks that Jira refuses it. The test passes.
+**8.** Team results are still locked. So far, two people have met six decoys. The page opens at five people and twenty decoys, so no one can be singled out.
 
-**9.** Wide Awake runs only on Atlassian Forge. There are no outside servers. Fixed rules decide everything, not AI. All three hundred and nine tests pass.
+**9.** Before decoys start, the admin must confirm that the team was told. Then Wide Awake tests the block on the real workflow. It creates a test request, tries to approve it, and checks that Jira refuses it. The test passes.
 
-**10.** Wide Awake is free, and it is now in review for the Atlassian Marketplace. Airports hide fake threats in bags to keep screeners alert. Wide Awake does the same for approvals.
+**10.** Wide Awake runs only on Atlassian Forge. There are no outside servers. Fixed rules decide everything, not AI. All three hundred and nine tests pass.
+
+**11.** Wide Awake is free, and it is now in review for the Atlassian Marketplace. Airports hide fake threats in bags to keep screeners alert. Wide Awake does the same for approvals.
