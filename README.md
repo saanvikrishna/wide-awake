@@ -66,7 +66,7 @@ You need to be an admin of a Jira Cloud site with a **company-managed** project,
 1. **Install Wide Awake:** use the install link in our Devpost submission.
 2. In your project, open **Project settings → Wide Awake settings**. Choose the Approve, Reject and Reopen steps, press **Create fields**, then confirm the team notice.
 3. Add the **Wide Awake decoy check** validator to every **Approve** step in the project's workflow, then publish it. In the block test section, press **Run test**: Wide Awake creates a test request, tries to approve it, confirms Jira refused it, then deletes it.
-4. Open the **Wide Awake** tab in the project (it may be under **More**), select **Create my practice queue** and handle the 8 requests as you normally would.
+4. Full steps are in [submission/TESTING.md](submission/TESTING.md). Open the **Wide Awake** tab in the project (it may be under **More**), select **Create my practice queue** and handle the 8 requests as you normally would.
 5. Open **My results**.
 
 ## Proof
@@ -78,6 +78,7 @@ You need to be an admin of a Jira Cloud site with a **company-managed** project,
 | **8 workers running at the same moment** | Never planted more decoys than the target |
 | **Screen tests:** approving everything, and rejecting everything | Decoy refused and recorded as missed; decoy counted as a good catch |
 | **Live on Jira Cloud (18 Dec 2026)** | Block test passed in a real company-managed project. Clicking **Approve** on a decoy in Jira's own issue screen showed *"Transition failed. Stopped. This was a decoy. The text says £315 but the amount says £3,150. Nothing was approved or paid."* The request stayed unapproved, was recorded as **missed** in My results, then closed as Rejected with the `decoy` label and an explanation comment |
+| **Automatic decoys, live on Jira Cloud (23 Dec 2026)** | With 20 ordinary test requests waiting, the scheduled worker hid exactly one decoy by itself (text £820, amount £8,200). Jira refused to approve it, and approved the ordinary requests we tried. These were test requests we made, not a real team's |
 | **Small trial, 18 Dec 2026:** | two people using the practice queue, 6 decoys, **1 caught and 5 missed**. All 5 wrong approvals were refused by Jira. One tester did 4 rounds (1 of 4 caught); the other is the app's builder, who approved 2 on purpose to test the block. Too small to be a study |
 | **Bugs found only on real Jira, then fixed** | Jira admins without the project-admin role couldn't open Setup; the app reused a site's text "Amount" field; it couldn't see fields it had just created; a screen-scheme request returned 405 |
 
@@ -113,7 +114,8 @@ flowchart LR
 
 ## Limits, stated plainly
 
-- **Live testing so far used the practice queue.** Planting decoys automatically among real requests is covered by automated tests and the simulation, but has not yet run on a live team's requests.
+- **It has not yet run on a real team's requests.** Live tests used the practice queue and test requests we made.
+- **Set an intake account.** Without one, a decoy's Reporter field says "Wide Awake", which gives it away. Set the account that usually files requests in **Setup → Intake account**.
 - Works with **company-managed** projects only for now.
 - The validator must be added to each **Approve** step by an admin. Wide Awake doesn't attach it for you yet. The block check tells you if it's missing.
 - Decoys are only as varied as the three rules. They measure whether people read the details those rules cover. They don't prove that every real error would be caught.

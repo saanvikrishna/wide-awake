@@ -34,14 +34,14 @@ Airports met the same problem decades ago. Real threats are rare, so screeners l
 
 ## Accomplishments
 - 309 automated tests, a 5-team × 40-day stress simulation, and screen tests, all passing.
-- Live on Jira Cloud: Jira's own issue screen refused a decoy approval, shown in the video.
+- Live on Jira Cloud: Jira's own issue screen refused a decoy approval, shown in the video. In a later live test with 20 ordinary test requests waiting, the worker hid one decoy by itself. Jira refused to approve it and approved the ordinary requests we tried.
 - **Small trial, 18 Dec 2026:** two people using the practice queue, 6 decoys, **1 caught and 5 missed**. All 5 wrong approvals were refused by Jira. One tester did 4 rounds (1 of 4 caught); the other is the app's builder, who approved 2 on purpose to test the block.
 
 ## What we learned
 The hard part of human oversight isn't adding a human. It's knowing whether the human is still looking.
 
 ## Limits today
-Live testing used the practice queue, with fictional requests. Planting decoys automatically among real requests is covered by automated tests and a simulation, but hasn't yet run on a live team. Jira's history shows Wide Awake as the creator of a decoy, so someone who checks the history could spot it.
+It hasn't yet run on a real team's requests: our live tests used the practice queue and test requests we made. Without an intake account set, a decoy's Reporter field says "Wide Awake". Jira's history shows Wide Awake as the creator of a decoy, so someone who checks the history could spot it.
 
 ## What's next
 A trial with a real team's requests. More decoy rules (for example a changed bank detail), Jira Service Management approvals, and a catch-rate trend per team.
@@ -50,6 +50,6 @@ A trial with a real team's requests. More decoy rules (for example a changed ban
 Submitted for Marketplace review on 18 December 2026 as "Wide Awake: Decoy Checks for Jira Approvals" (free). Review ticket: https://ecosystem.atlassian.net/browse/ECOHELP-199742
 
 ## Links
-- Install link: TODO
+- Install link: (paste from the developer console)
 - Repository: https://github.com/saanvikrishna/wide-awake
-- Video (under 5 minutes): TODO
+- Video (2:33): (paste the YouTube link)

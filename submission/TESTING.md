@@ -9,6 +9,7 @@ You need to be an admin of a Jira Cloud site. No keys, payment or outside accoun
 4. **Set up.** Go to **Project settings → Apps → Wide Awake settings**:
    - Press **Create fields**.
    - Leave the steps as Approve, Reject and Reopen.
+   - Optional: under **Intake account**, set the account that files requests, so decoys show the same Reporter.
    - Tick the box that confirms the team was told, then press **Save setup**.
    - Press **Run test**. It passes only if Jira really refuses to approve a decoy.
 5. **Try it.** Open the **Wide Awake** tab in the project (it may be under **More**) and press **Create my practice queue**. Approve or reject the 8 made-up requests. One is a decoy.
