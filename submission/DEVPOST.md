@@ -1,15 +1,14 @@
 # Wide Awake: Devpost draft
 
 Track: **Apps for Business Teams** · Bonus: **Best Marketplace published app**
-Fill in the `TODO` items only with real results. Delete any line you can't back up.
 
 ## Tagline (under 200 characters)
 Airports hide fake guns in real X-rays to keep screeners alert. Wide Awake hides decoy requests in Jira approvals to check people are still reading.
 
 ## Inspiration
-AI now writes the requests, the summaries and the recommendations. People are left with one job: pressing Approve. When almost everything is fine, people stop reading, and "a human checks it" quietly stops being true.
+AI and automation now help write requests, summaries and recommendations. People are left with one job: pressing Approve. When almost everything is fine, it's easy to stop reading, and "a human checks it" quietly stops being true.
 
-Airports met the same problem decades ago. Real threats are rare, so screeners lose focus. Their answer was **threat image projection**: the X-ray machine adds a picture of a fake threat to a real bag and tells the screener at once whether they caught it. We asked: why doesn't anyone do this for approvals?
+Airports met the same problem decades ago. Real threats are rare, so screeners lose focus. Their answer was **threat image projection**: the X-ray machine adds a picture of a fake threat to a real bag and tells the screener at once whether they caught it. Specialists already suggest the same method for people who oversee AI. We brought it to everyday Jira approvals.
 
 ## What it does
 - Hides a **decoy** among real approval requests in a Jira project: a copy of an earlier approved request with one detail changed (amount, duplicate invoice, or dates).
@@ -34,15 +33,18 @@ Airports met the same problem decades ago. Real threats are rare, so screeners l
 - **Fairness.** Decoys can't start until the admin confirms the team was told. Managers never see individuals.
 
 ## Accomplishments
-- 303 automated tests, a 5-team × 40-day stress simulation, and screen tests, all passing.
-- TODO: live result on Jira Cloud (the block test passing, a real refusal on camera).
-- TODO: small real trial. *"N people each handled 20 requests; X of Y decoys were caught."* Use the true numbers, whatever they are, and call it a small trial.
+- 309 automated tests, a 5-team × 40-day stress simulation, and screen tests, all passing.
+- Live on Jira Cloud: Jira's own issue screen refused a decoy approval, shown in the video.
+- **Small trial, 18 Dec 2026:** two people using the practice queue, 6 decoys, **1 caught and 5 missed**. All 5 wrong approvals were refused by Jira. One tester did 4 rounds (1 of 4 caught); the other is the app's builder, who approved 2 on purpose to test the block.
 
 ## What we learned
 The hard part of human oversight isn't adding a human. It's knowing whether the human is still looking.
 
+## Limits today
+Live testing used the practice queue, with fictional requests. Planting decoys automatically among real requests is covered by automated tests and a simulation, but hasn't yet run on a live team. Jira's history shows Wide Awake as the creator of a decoy, so someone who checks the history could spot it.
+
 ## What's next
-More decoy rules (for example a changed bank detail), Jira Service Management approvals, and a catch-rate trend per team.
+A trial with a real team's requests. More decoy rules (for example a changed bank detail), Jira Service Management approvals, and a catch-rate trend per team.
 
 ## Bonus: Marketplace
 Submitted for Marketplace review on 18 December 2026 as "Wide Awake: Decoy Checks for Jira Approvals" (free). Review ticket: https://ecosystem.atlassian.net/browse/ECOHELP-199742

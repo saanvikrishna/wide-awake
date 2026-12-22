@@ -61,23 +61,24 @@ The team is told in advance that decoys exist, but nobody knows which requests t
 
 ## For judges: try it in 3 minutes
 
-You need to be an admin of a Jira Cloud site with a **company-managed** project. Workflow validators only work there.
+You need to be an admin of a Jira Cloud site with a **company-managed** project, the only type Wide Awake supports today.
 
-1. **Install Wide Awake:** _install link added after deploy_.
+1. **Install Wide Awake:** use the install link in our Devpost submission.
 2. In your project, open **Project settings → Wide Awake settings**. Choose the Approve, Reject and Reopen steps, press **Create fields**, then confirm the team notice.
 3. Add the **Wide Awake decoy check** validator to every **Approve** step in the project's workflow, then publish it. In the block test section, press **Run test**: Wide Awake creates a test request, tries to approve it, confirms Jira refused it, then deletes it.
-4. Open **Wide Awake** from the project sidebar, select **Create practice queue** and handle the 8 requests as you normally would.
+4. Open the **Wide Awake** tab in the project (it may be under **More**), select **Create my practice queue** and handle the 8 requests as you normally would.
 5. Open **My results**.
 
 ## Proof
 
 | What we ran | Result |
 |---|---|
-| **303 automated tests** for the rules, the block, the reveal, setup and results | All passing |
+| **309 automated tests** for the rules, the block, the reveal, setup and results | All passing |
 | **Stress simulation:** 5 simulated teams, 40 days each, with lost Jira events and storage failures injected | A decoy never reached Approved; no real request was ever blocked; every decided decoy was counted exactly once, correctly |
 | **8 workers running at the same moment** | Never planted more decoys than the target |
 | **Screen tests:** approving everything, and rejecting everything | Decoy refused and recorded as missed; decoy counted as a good catch |
 | **Live on Jira Cloud (18 Dec 2026)** | Block test passed in a real company-managed project. Clicking **Approve** on a decoy in Jira's own issue screen showed *"Transition failed. Stopped. This was a decoy. The text says £315 but the amount says £3,150. Nothing was approved or paid."* The request stayed unapproved, was recorded as **missed** in My results, then closed as Rejected with the `decoy` label and an explanation comment |
+| **Small trial, 18 Dec 2026:** | two people using the practice queue, 6 decoys, **1 caught and 5 missed**. All 5 wrong approvals were refused by Jira. One tester did 4 rounds (1 of 4 caught); the other is the app's builder, who approved 2 on purpose to test the block. Too small to be a study |
 | **Bugs found only on real Jira, then fixed** | Jira admins without the project-admin role couldn't open Setup; the app reused a site's text "Amount" field; it couldn't see fields it had just created; a screen-scheme request returned 405 |
 
 Reproduce it: `npm ci && npm run verify && npx playwright test`
@@ -112,8 +113,9 @@ flowchart LR
 
 ## Limits, stated plainly
 
-- Works with **company-managed** projects only, because Jira supports workflow validators only there.
-- The validator must be added to each **Approve** step by an admin. Jira doesn't let apps attach it automatically. The block check tells you if it's missing.
+- **Live testing so far used the practice queue.** Planting decoys automatically among real requests is covered by automated tests and the simulation, but has not yet run on a live team's requests.
+- Works with **company-managed** projects only for now.
+- The validator must be added to each **Approve** step by an admin. Wide Awake doesn't attach it for you yet. The block check tells you if it's missing.
 - Decoys are only as varied as the three rules. They measure whether people read the details those rules cover. They don't prove that every real error would be caught.
 - People who know they're being tested may pay more attention. That's part of the point: staying alert is the goal.
 - **A decoy can be spotted by someone who opens its history.** Jira records "Wide Awake" as the creator of requests the app makes. Forge doesn't yet let an app create requests as another user in the background (its manifest schema lists this as "not yet supported"). In normal approving, people look at the request itself, not its history. Setting an intake account as reporter keeps the visible Reporter field the same as other requests.

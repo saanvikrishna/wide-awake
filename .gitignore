@@ -7,3 +7,5 @@ playwright-report/
 .env
 .env.*
 !.env.example
+*.mp4
+*.mkv
